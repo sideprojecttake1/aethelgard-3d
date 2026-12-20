@@ -101,8 +101,11 @@ svg { display: block; }
 #bossHpFill { background: linear-gradient(90deg, #ff6b8a, #ffb36b); }
 #bossShieldFill { background: linear-gradient(90deg, #7fd8ff, #b58cff); }
 
-#objectiveCard { width: fit-content; max-width: min(72vw, 300px); margin: 7px 4px 0; padding: 7px 11px 8px; background: var(--glass); border: 1px solid rgba(255, 255, 255, .09); border-radius: 14px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-#objStage { font-family: var(--serif); font-size: 12.5px; color: var(--gold); letter-spacing: .03em; margin-bottom: 2px; }
+#objectiveCard { pointer-events: auto; cursor: pointer; width: fit-content; max-width: min(72vw, 300px); margin: 7px 4px 0; padding: 7px 11px 8px; background: var(--glass); border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: padding .18s ease, opacity .18s ease; }
+#objectiveCard.collapsed { padding: 4px 10px; opacity: .78; }
+#objectiveCard.collapsed #objList { display: none; }
+#objectiveCard.collapsed #objStage { margin-bottom: 0; font-size: 11.5px; }
+#objStage { font-family: var(--serif); font-size: 12.5px; color: var(--gold); letter-spacing: .03em; margin-bottom: 2px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #objList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 #objList li { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); display: flex; align-items: baseline; gap: 5px; }
 #objList li .mark { color: rgba(255, 255, 255, .35); font-size: 10px; width: 10px; flex: none; }
@@ -6549,7 +6552,9 @@ function refreshHUD() {
 function refreshObjectives() {
   if (!stageCtx || stageCtx.preview) return;
   const st = STAGES[game.stage] || STAGES[1];
-  $('#objStage').textContent = st.roman + ' · ' + L(st.name);
+  const oc = $('#objectiveCard');
+  const col = oc && oc.classList.contains('collapsed');
+  $('#objStage').textContent = st.roman + ' · ' + L(st.name) + (col ? '  ▸' : '  ✕');
   const list = stageCtx.objectives ? stageCtx.objectives() : [];
   const ul = $('#objList'); ul.innerHTML = '';
   let anyActive = false, firstUndone = -1;
@@ -7053,6 +7058,15 @@ function initUI() {
   $('#btnCamView').addEventListener('click', function () { cycleCamView(); refreshCamLabel(); });
 
   // action / shield / interact
+  const oc = $('#objectiveCard');
+  if (oc) {
+    oc.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    oc.addEventListener('click', function (e) {
+      e.stopPropagation();
+      oc.classList.toggle('collapsed');
+      updateObjectives();
+    });
+  }
   $('#btnAction').addEventListener('pointerdown', function (e) { e.preventDefault(); tryAction(); });
   $('#btnAction').addEventListener('click', function (e) { e.preventDefault(); });
   $('#btnShield').addEventListener('pointerdown', function (e) { e.preventDefault(); tryShield(); });
