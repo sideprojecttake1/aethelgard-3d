@@ -5688,7 +5688,14 @@ function restoreBeaconFX() {
   sfx.fanfare(); shake(0.4, 0.5);
 }
 
-/* ---------- endless waves ---------- */
+/* ---------- endless waves (multi-realm pilgrimage + boss every 10 waves) ---------- */
+const ENDLESS_REALMS = [
+  { sky: 0x3b356e, fog: 0x4b4280, en: 'Realm I · Misty Watch',     ko: '제1여정 · 안개의 파수',     storyEn: 'The watch begins at the valley rim.', storyKo: '골짜기 들머리에서 긴 파수가 시작됩니다.' },
+  { sky: 0x2a4f78, fog: 0x4674a2, en: 'Realm II · Sunlit Ridge',   ko: '제2여정 · 햇살의 능선',     storyEn: 'A golden ridge opens — the light deepens ahead!', storyKo: '황금 능선이 열리고 더 깊은 새벽빛이 비춥니다!' },
+  { sky: 0x4b356e, fog: 0x705498, en: 'Realm III · Marble Gate',   ko: '제3여정 · 대리석 성문',     storyEn: 'Ancient marble pillars rise from the mist.', storyKo: '안개 너머 고대 대리석 기둥이 솟아오릅니다.' },
+  { sky: 0x1e2c52, fog: 0x324578, en: 'Realm IV · Storm Horizon',  ko: '제4여정 · 폭풍의 지평선',   storyEn: 'Thunder gathers — stand firm in faith!', storyKo: '천둥이 몰려옵니다 — 믿음으로 굳건히 서세요!' },
+  { sky: 0x5c3c28, fog: 0x8a643d, en: 'Realm V · Golden Dawn',     ko: '제5여정 · 황금 새벽',       storyEn: 'The Golden Gate gleams across the river of light!', storyKo: '빛의 강 건너 황금문이 눈부시게 빛납니다!' }
+];
 function updateEndless(dt, time) {
   const p = stageCtx && stageCtx.progress;
   if (!p || game.mode !== 'playing' || !player.alive) return;
@@ -5699,8 +5706,24 @@ function updateEndless(dt, time) {
   if (budget < 1) { p.timer = 1.2; return; }
   p.wave++;
   const wave = p.wave;
-  p.timer = Math.max(2.6, 5.2 - wave * 0.18);
-  if (player.hp < player.maxHp) { player.hp = Math.min(player.maxHp, player.hp + 1); refreshHearts(); }
+  p.timer = Math.max(2.6, 5.2 - wave * 0.14);
+  if (player.hp < player.maxHp) { player.hp = Math.min(player.maxHp, player.hp + (wave % 10 === 0 ? 2 : 1)); refreshHearts(); }
+  if (wave % 10 === 0) {
+    const rIdx = Math.floor(wave / 10) % ENDLESS_REALMS.length;
+    const realm = ENDLESS_REALMS[rIdx];
+    try {
+      if (scene && scene.background && scene.background.setHex) scene.background.setHex(realm.sky);
+      if (scene && scene.fog && scene.fog.color) scene.fog.color.setHex(realm.fog);
+    } catch (e) {}
+    if (typeof showLevelBanner === 'function') showLevelBanner(L({ en: realm.en, ko: realm.ko }));
+    showToast(L({ en: realm.storyEn, ko: realm.storyKo }), '✦');
+    if (typeof spawnBoss === 'function') {
+      spawnBoss(0, -10.5, { hp: Math.round(28 + wave * 1.4), speed: 1.9 });
+    } else {
+      spawnSentinel(0, -10.5, { home: [0, -10.5], patrolR: 3.0, hp: Math.round(18 + wave * 1.2), speed: 1.9, cool: 1.4 });
+    }
+    refreshBossBar();
+  }
   const nSen = wave >= 2 ? Math.min(3, Math.floor(wave / 2), Math.floor(budget / 2)) : 0;
   const nDoub = Math.min(budget - nSen, Math.min(6, 2 + Math.floor(wave * 0.8)));
   const hpMul = 1 + (wave - 1) * 0.14;
@@ -5731,8 +5754,10 @@ const STAGES = {
   2: { roman: 'II', name: { en: 'Sunlit Ridge', ko: '햇살 능선' }, sub: { en: 'Where the heavy pack falls away in golden light', ko: '무거운 짐이 황금빛 속에 내려놓아지는 곳' } },
   3: { roman: 'III', name: { en: 'Marble Sanctuary', ko: '대리석 성소' }, sub: { en: 'Rest in the marble halls, then climb toward dawn', ko: '대리석 회랑에서 쉬고 새벽을 향해 오르라' } },
   4: { roman: 'IV', name: { en: 'Storm Valley', ko: '폭풍 골짜기' }, sub: { en: 'Stand firm through the storm', ko: '폭풍 앞에 굳건히 서라' } },
-  5: { roman: 'V', name: { en: 'Festival Square → Golden Horizon', ko: '축제 광장과 황금 지평선' }, sub: { en: 'Pass through the lantern fair to the Golden Gate', ko: '등불 시장을 지나 황금문으로' } },
-  6: { roman: '∞', name: { en: 'Endless Journey', ko: '끝없는 여정' }, sub: { en: 'How many storms can you stand through?', ko: '폭풍을 얼마나 오래 견뎌낼 수 있는가?' } }
+  5: { roman: 'V', name: { en: 'Festival Square', ko: '축제 광장' }, sub: { en: 'Pass through the lantern fair in faith', ko: '등불 시장을 지나 믿음으로 나아가라' } },
+  6: { roman: 'VI', name: { en: 'River of Light', ko: '빛의 강' }, sub: { en: 'Cross the sunlit river toward the outer wall', ko: '햇살 가득한 빛의 강을 건너 성벽으로' } },
+  7: { roman: 'VII', name: { en: 'The Golden Gate', ko: '새벽의 황금문' }, sub: { en: 'Enter the Golden Gate of Dawn', ko: '새벽의 황금문에 들어가라' } },
+  8: { roman: '∞', name: { en: 'Endless Journey', ko: '끝없는 여정' }, sub: { en: 'Travel across realms · boss every 10 waves', ko: '10웨이브마다 보스전 · 새로운 장소로 여정' } }
 };
 
 /* environment art swatches for the Chapter Select cards */
@@ -6383,7 +6408,7 @@ function startStage(n) {
   document.body.classList.remove('modal-open', 'dialogue-open');
   $('#dialogue').hidden = true; game.dialogue = null;
   clearStage(); bossRef = null;
-  game.endless = (n === 6);
+  game.endless = (n === 8);
   game.stage = n;
   game.introT = 0; game.stageTime = 0; game.hitsTaken = 0; game.parries = 0; game.reviveUsed = false; game.ad = null; game.hitstop = 0;
   if (game.endless) buildEndless(false);
@@ -6391,6 +6416,8 @@ function startStage(n) {
   else if (n === 2) buildStage2(false);
   else if (n === 3) buildStage3(false);
   else if (n === 4) buildStage4(false);
+  else if (n === 5) buildStage5(false);
+  else if (n === 6) buildStage3(false);
   else buildStage5(false);
 
   player.maxHp = 5;
@@ -6436,12 +6463,12 @@ function transitionTo(n) {
 function completeStage(n) {
   if (game.mode === 'transition' || game.mode === 'victory') return;
   if (save.cleared.indexOf(n) === -1) save.cleared.push(n);
-  save.stageUnlocked = Math.max(save.stageUnlocked, Math.min(5, n >= 5 ? 5 : n + 1));
+  save.stageUnlocked = Math.max(save.stageUnlocked, Math.min(7, n >= 7 ? 7 : n + 1));
   saveProgress();
   sfx.portal();
   burst.emit(player.x, player.y + 1.5, player.z, 30, 0xffe2a0, { speed: 3, life: 0.9, up: 1.6, spread: 0.4 });
   spawnRingFX(player.x, player.z, 5, 0xffe2a0, 0.6);
-  if (n < 5) {
+  if (n < 7) {
     showToast(t('stageClear') + ' · ' + L(STAGES[n].name), '✦');
     grantXP(40); addLight(20, true);
     transitionTo(n + 1);
@@ -6455,8 +6482,8 @@ function completeStage(n) {
 }
 
 function startEndless() {
-  if (save.cleared.indexOf(5) === -1) { showToast(t('clearToUnlock')); return; }
-  startStage(6);
+  if (save.cleared.indexOf(7) === -1 && save.cleared.indexOf(5) === -1) { showToast(t('clearToUnlock')); return; }
+  startStage(8);
 }
 
 function toMenu() {
@@ -6772,26 +6799,26 @@ function crestSVG() {
 
 function renderMenu() {
   const cleared = save.cleared || [];
-  const allClear = cleared.indexOf(5) !== -1;
+  const allClear = cleared.indexOf(7) !== -1 || cleared.indexOf(5) !== -1;
   let nextStage = 1;
-  for (let i = 1; i <= 5; i++) { if (cleared.indexOf(i) === -1) { nextStage = i; break; } }
+  for (let i = 1; i <= 7; i++) { if (cleared.indexOf(i) === -1) { nextStage = i; break; } }
   const startLabel = allClear ? t('endless') : (cleared.length === 0 && save.stageUnlocked === 1 ? t('begin') : t('contStage', { n: nextStage }));
-  const startNum = allClear ? 6 : nextStage;
+  const startNum = allClear ? 8 : nextStage;
   let cards = '';
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 7; i++) {
     const st = STAGES[i];
     const unlocked = i <= save.stageUnlocked;
     const done = cleared.indexOf(i) !== -1;
     const stateCls = done ? 'done' : (unlocked ? 'open' : 'locked');
     const stateText = done ? t('cleared') : (unlocked ? (i === nextStage ? t('nextUp') : '') : t('locked'));
-    const art = CHAPTER_ART[i] || CHAPTER_ART[1];
+    const art = CHAPTER_ART[i] || CHAPTER_ART[((i - 1) % 5) + 1];
     cards += '<button class="stageCard ' + stateCls + '" data-stage="' + i + '" style="--ch:' + art.css + '"' + (unlocked ? '' : ' disabled') + '>' +
       '<span class="scTop"><span class="scDot"></span><span class="scNum">CH. ' + st.roman + '</span><span class="scState">' + stateText + '</span></span>' +
       '<span class="scName">' + L(st.name) + '</span>' +
       '<span class="scSub">' + L(st.sub) + '</span></button>';
   }
-  const clearedN = [1, 2, 3, 4, 5].filter(function (n) { return cleared.indexOf(n) !== -1; }).length;
-  const endState = save.bestEndless > 0 ? t('endlessBest', { n: save.bestEndless }) : (allClear ? L(STAGES[6].sub) : t('clearToUnlock'));
+  const clearedN = [1, 2, 3, 4, 5, 6, 7].filter(function (n) { return cleared.indexOf(n) !== -1; }).length;
+  const endState = save.bestEndless > 0 ? t('endlessBest', { n: save.bestEndless }) : (allClear ? L(STAGES[8].sub) : t('clearToUnlock'));
   $('#menu').innerHTML = '<div class="menuInner">' +
     '<div class="crest">' + crestSVG() + '</div>' +
     '<h1 class="menuTitle">' + t('title1') + '</h1>' +
@@ -6799,10 +6826,10 @@ function renderMenu() {
     '<p class="tagline">' + t('tagline') + '</p>' +
     '<button id="btnStart" class="primaryBtn" data-start="' + startNum + '">' + startLabel + '</button>' +
     '<div class="chapterHead"><span class="chapterSel">' + t('chapterSel') + '</span>' +
-    '<span class="chapterTrack">' + t('chaptersCleared') + ' <b>' + clearedN + ' / 5</b></span></div>' +
-    '<div class="chapterBar"><i style="width:' + Math.round(clearedN / 5 * 100) + '%"></i></div>' +
+    '<span class="chapterTrack">' + t('chaptersCleared') + ' <b>' + clearedN + ' / 7</b></span></div>' +
+    '<div class="chapterBar"><i style="width:' + Math.round(clearedN / 7 * 100) + '%"></i></div>' +
     '<div class="stageGrid">' + cards + '</div>' +
-    '<button class="endlessCard ' + (allClear ? 'open' : 'locked') + '" data-stage="6"' + (allClear ? '' : ' disabled') + '>' +
+    '<button class="endlessCard ' + (allClear ? 'open' : 'locked') + '" data-stage="8"' + (allClear ? '' : ' disabled') + '>' +
     '<span class="scNum">∞</span><span class="scMain"><b>' + t('endless') + '</b><small>' + endState + '</small></span></button>' +
     '<div class="menuLinks">' +
     '<button class="linkBtn" data-menu="shop">' + t('shop') + '</button>' +
@@ -7015,7 +7042,7 @@ function onSheetClick(e) {
   if (act === 'open-shop') { openModal('shop'); return; }
   if (act === 'open-guide') { openModal('guide'); return; }
   if (act === 'open-legal') { openModal('legal'); return; }
-  if (act === 'restart-stage') { closeModal(); startStage(game.endless ? 6 : (game.stage || 1)); return; }
+  if (act === 'restart-stage') { closeModal(); startStage(game.endless ? 8 : (game.stage || 1)); return; }
   if (act === 'to-camp') { closeModal(); toMenu(); return; }
 }
 
@@ -7184,7 +7211,7 @@ function initUI() {
       else playRewardedAd('revive', function () { game.reviveUsed = true; doRevive(); });
     }
   });
-  $('#btnRetry').addEventListener('click', function () { startStage(game.endless ? 6 : (game.stage || 1)); });
+  $('#btnRetry').addEventListener('click', function () { startStage(game.endless ? 8 : (game.stage || 1)); });
   $('#btnCamp').addEventListener('click', function () { toMenu(); });
   $('#btnEndless').addEventListener('click', function () { $('#victory').hidden = true; startEndless(); });
   $('#btnRelicsV').addEventListener('click', function () { openModal('relics'); });
@@ -7205,7 +7232,7 @@ function initUI() {
     if (tgt.dataset.menu) { openModal(tgt.dataset.menu); return; }
     if (tgt.disabled) return;
     const s = parseInt(tgt.dataset.stage || tgt.dataset.start, 10);
-    if (s >= 1) { sfx.ui(); if (s === 6) startEndless(); else startStage(s); }
+    if (s >= 1) { sfx.ui(); if (s === 8) startEndless(); else startStage(s); }
   });
 
   // modal
