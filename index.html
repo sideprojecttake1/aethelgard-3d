@@ -182,6 +182,16 @@ body.dialogue-open #controls *, body.modal-open #controls * { pointer-events: no
 #btnAction.cooling, #btnShield.cooling { filter: saturate(.55) brightness(.86); }
 #btnAction.ready, #btnShield.ready { animation: readyPulse 1.8s ease-in-out infinite; }
 @keyframes readyPulse { 50% { box-shadow: 0 8px 22px rgba(0, 0, 0, .4), 0 0 22px rgba(255, 215, 130, .55); } }
+#btnStrike {
+  right: calc(max(16px, env(safe-area-inset-right, 0px)) + 168px); bottom: calc(30px + var(--safe-b));
+  width: 62px; height: 62px; overflow: hidden; color: #3a1904;
+  background: radial-gradient(circle at 36% 28%, #fff7da, #ffd97d 45%, #d9822b 100%);
+  border: 2px solid rgba(255, 248, 220, .9);
+  --cd: 0;
+}
+#btnStrike svg { width: 25px; height: 25px; }
+#btnStrike .cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(10, 10, 26, .62) calc(var(--cd) * 1turn), transparent 0); pointer-events: none; }
+#btnStrike.cooling { filter: saturate(.55) brightness(.86); }
 #btnShield {
   right: calc(max(16px, env(safe-area-inset-right, 0px)) + 94px); bottom: calc(30px + var(--safe-b));
   width: 66px; height: 66px; overflow: hidden; color: #13263e;
@@ -409,10 +419,10 @@ body.dialogue-open #controls *, body.modal-open #controls * { pointer-events: no
       <span id="compassDist"></span>
     </div>
     <div class="hudR">
-      <button id="btnShopHud" class="chipBtn" aria-label="Provisioner"><span class="star">✦</span><span id="curAmt">0</span></button>
+      <button id="btnShopHud" class="chipBtn" aria-label="Provisioner"><span class="star">✦</span><span id="curAmt">0</span> · 🪙<span id="denAmt">0</span></button>
       <button id="btnCamView" class="camBtn" aria-label="Camera view">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2.2l1.1-1.6h6.4L16.3 6h2.2A2.5 2.5 0 0 1 21 8.5v8A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.4" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-        <span id="camViewLbl">Shoulder</span>
+        <span id="camViewLbl">Wide</span>
       </button>
       <button id="btnMenuHud" class="iconBtn" aria-label="Menu">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -441,6 +451,11 @@ body.dialogue-open #controls *, body.modal-open #controls * { pointer-events: no
   <div id="levelBanner"></div>
 
   <div id="controls">
+    <button id="btnStrike" class="roundBtn" aria-label="Biblical Weapon Strike">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3.5 9.5 12.5l2 2 9-9-2-2zM7.5 14.5l-4 4 2 2 4-4-2-2z" fill="currentColor"/></svg>
+      <span id="strikeBtnLbl">Strike</span>
+      <i class="cd"></i>
+    </button>
     <button id="btnShield" class="roundBtn" aria-label="Shield of Faith">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 4.6 5.6v6.1c0 4.6 3.1 8.2 7.4 9.7 4.3-1.5 7.4-5.1 7.4-9.7V5.6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 7.4v7.6M8.8 10.6h6.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       <span id="blockBtnLbl">Shield</span>
@@ -584,7 +599,8 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 const save = {
   lang: 'en', sound: true,
   stageUnlocked: 1, cleared: [],
-  xp: 0, level: 1, light: 0,
+  xp: 0, level: 1, light: 0, denarii: 0,
+  weapons: ['staff'], weapon: 'staff',
   relics: { lantern: 1, mantle: 1, shield: 1 },
   codex: [], owned: ['shepherd'], equipped: 'shepherd',
   supporter: false, bestEndless: 0, choice: null,
@@ -628,7 +644,7 @@ function loadSave() {
 function saveProgress() {
   lsSet(LS.progress, JSON.stringify({
     stageUnlocked: save.stageUnlocked, cleared: save.cleared, xp: save.xp, level: save.level,
-    light: save.light, relics: save.relics, supporter: save.supporter, burdenOff: save.burdenOff,
+    light: save.light, denarii: save.denarii, weapons: save.weapons, weapon: save.weapon, relics: save.relics, supporter: save.supporter, burdenOff: save.burdenOff,
     bestEndless: save.bestEndless, choice: save.choice
   }));
 }
@@ -2270,20 +2286,19 @@ const MANTLES = {
   sunrise: { en: 'Sunrise Crimson', ko: '해돋이 진홍', color: 0xa2323a, accent: 0xffd0a0, price: 3.99 }
 };
 
-/* ---------- camera rig: 4 views, 360° yaw + pitch, inertia ---------- */
+/* ---------- camera rig: 3 views (Wide Horizon default), 360° yaw + pitch, inertia ---------- */
 const CAM_VIEWS = [
-  { id: 'shoulder', key: 'camShoulder', pitch: 0.30, dist: 6.8, fov: 64, shoulder: 0.85, ahead: 2.2, lookH: 1.5 },
+  { id: 'wide', key: 'camWide', pitch: 0.18, dist: 15.8, fov: 70, shoulder: 0.0, ahead: 2.6, lookH: 2.2 },
   { id: 'follow', key: 'camFollow', pitch: 0.56, dist: 10.8, fov: 56, shoulder: 0.0, ahead: 1.4, lookH: 1.25 },
-  { id: 'wide', key: 'camWide', pitch: 0.15, dist: 16.5, fov: 72, shoulder: 0.0, ahead: 2.8, lookH: 2.4 },
   { id: 'top', key: 'camTop', pitch: 1.22, dist: 15.5, fov: 44, shoulder: 0.0, ahead: 0.8, lookH: 0.5 }
 ];
 const cam = {
   x: 0, y: 10, z: 12, lookX: 0, lookY: 1, lookZ: 0,
   shakeT: 0, shakeDur: 0.2, shakeAmp: 0, orbit: 0,
-  view: 1,
-  yaw: 0, yawVel: 0, pitch: 0.56,
-  pitchT: 0.56, dist: 10.8, distT: 10.8, fov: 56, fovT: 56,
-  shoulder: 0.0, shoulderT: 0.0, ahead: 1.4, aheadT: 1.4, lookH: 1.25, lookHT: 1.25,
+  view: 0,
+  yaw: 0, yawVel: 0, pitch: 0.18,
+  pitchT: 0.18, dist: 15.8, distT: 15.8, fov: 70, fovT: 70,
+  shoulder: 0.0, shoulderT: 0.0, ahead: 2.6, aheadT: 2.6, lookH: 2.2, lookHT: 2.2,
   fx: 0, fy: 1.5, fz: 0, init: false
 };
 const _cf = { x: 0, z: -1 }, _cr = { x: 1, z: 0 };
@@ -5142,8 +5157,8 @@ function removeEnemy(e) {
 }
 
 function awardKill(kind, e) {
-  if (kind === 'doubtling') { grantXP(12); addLight(3); }
-  else if (kind === 'sentinel') { grantXP(24); addLight(7); }
+  if (kind === 'doubtling') { grantXP(12); addLight(3); if (typeof addDenarii === 'function') addDenarii(10); }
+  else if (kind === 'sentinel') { grantXP(24); addLight(7); if (typeof addDenarii === 'function') addDenarii(22); }
   if (game.endless && stageCtx && stageCtx.progress) {
     const p = stageCtx.progress;
     p.kills++;
@@ -5413,7 +5428,7 @@ function createBoss(x, z) {
     burst.emit(b.x, 2.5, b.z, 60, 0xffe2a0, { speed: 5, life: 1.2, up: 1.8, spread: 1.2 });
     burst.emit(b.x, 2.5, b.z, 40, 0xffb060, { speed: 4, life: 1.0, up: 1.5, spread: 1.0 });
     spawnRingFX(b.x, b.z, 10, 0xffe2a0, 0.9);
-    addLight(60); grantXP(120);
+    addLight(60); grantXP(120); if (typeof addDenarii === 'function') addDenarii(90);
     stageCtx.progress.bossDefeated = true;
     unlockCodex('apollyon');
     refreshBossBar();
@@ -6012,6 +6027,40 @@ function onKeyUp(e) { keys[e.code] = false; }
 /* =====================================================================
    PLAYER MECHANICS
    ===================================================================== */
+const WEAPONS = {
+  staff:   { key: 'staff',   cost: 0,   dmg: 1.8, radius: 3.4, cd: 0.45, ic: '🦯', en: 'Pilgrim Staff',     ko: '순례자의 지팡이', descEn: 'Starter light swing', descKo: '기본 빛의 타격' },
+  sling:   { key: 'sling',   cost: 20,  dmg: 2.6, radius: 7.5, cd: 0.40, ic: '🌿', en: "Shepherd's Sling",  ko: '다윗의 물매',     descEn: 'Long-range light stone (7.5m)', descKo: '원거리 빛 돌 투척 (7.5m)' },
+  sword:   { key: 'sword',   cost: 45,  dmg: 4.2, radius: 4.6, cd: 0.36, ic: '⚔️', en: 'Sword of Dawn',     ko: '새벽의 검 (엡6:17)', descEn: 'Wide golden arc + slices enemy bolts', descKo: '넓은 황금 검기 + 적 탄환 베기' },
+  scepter: { key: 'scepter', cost: 110, dmg: 6.5, radius: 5.8, cd: 0.48, ic: '👑', en: 'Scepter of Grace',  ko: '은혜의 홀',       descEn: 'Radiant shockwave + breaks boss armor', descKo: '성광 충격파 + 보스 방어력 파괴' }
+};
+let strikeCD = 0;
+function tryStrike() {
+  if (game.mode !== 'playing' || !player.alive || player.frozen || game.introT > 0) return;
+  if (strikeCD > 0) return;
+  const w = WEAPONS[save.weapon] || WEAPONS.staff;
+  strikeCD = w.cd;
+  player.walkTarget = null;
+  const gy = groundY(player.x, player.z);
+  player.pulseAnim = 0.85;
+  sfx.dash();
+  spawnRingFX(player.x, player.z, w.radius, w.key === 'scepter' ? 0xffe88a : 0xfff0c0, 0.32);
+  burst.emit(player.x, gy + 1.0, player.z, 14, 0xffe49a, { speed: 3.2, life: 0.42, up: 0.9, spread: 0.45 });
+  for (let i = 0; i < world.enemies.length; i++) {
+    const e = world.enemies[i];
+    if (e.dead || e.removed) continue;
+    if (dist(player.x, player.z, e.x, e.z) < w.radius + (e.radius || 0.7)) {
+      const dmg = (w.key === 'scepter' && e.kind === 'boss' && e.shield > 0) ? Math.max(w.dmg, 7) : w.dmg;
+      e.hit(dmg, player.x, player.z);
+    }
+  }
+  if (w.key === 'sword' || w.key === 'scepter') {
+    for (let i = 0; i < world.projectiles.length; i++) {
+      const p = world.projectiles[i];
+      if (!p.dead && dist(player.x, player.z, p.x, p.z) < w.radius) p.kill();
+    }
+  }
+}
+
 function tryAction() {
   if (game.mode !== 'playing' || !player.alive || player.frozen || game.introT > 0) return;
   if (player.dashCD > 0) return;
@@ -6267,9 +6316,16 @@ function addLight(n, bump) {
   updateCurrency(!!bump);
 }
 const addStarlight = addLight;
+function addDenarii(n) {
+  save.denarii = (save.denarii || 0) + n;
+  saveProgress();
+  updateCurrency(true);
+}
 function updateCurrency(bump) {
   const el = $('#curAmt');
   if (el && el.textContent !== String(save.light)) el.textContent = save.light;
+  const de = $('#denAmt');
+  if (de && de.textContent !== String(save.denarii || 0)) de.textContent = String(save.denarii || 0);
   if (bump) { const chip = $('#btnShopHud'); if (chip) { chip.classList.remove('bump'); void chip.offsetWidth; chip.classList.add('bump'); } }
 }
 function unlockCodex(id, silent) {
@@ -6772,6 +6828,22 @@ function sheetHead(title, sub) {
 
 function shopHTML() {
   let h = sheetHead(t('shopTitle'), t('shopSub'));
+  h += '<div class="relicCur">🪙 ' + (save.denarii || 0) + ' ' + L({ en: 'Denarii', ko: '데나리온' }) + ' · ✦ ' + save.light + '</div>';
+  h += '<h3 class="sectTitle">' + L({ en: 'Biblical Weapons (Denarii)', ko: '성경적 무기 상점 (데나리온)' }) + '</h3><div class="shopList">';
+  Object.keys(WEAPONS).forEach(function (wk) {
+    const w = WEAPONS[wk];
+    const owned = (save.weapons || ['staff']).indexOf(wk) !== -1;
+    const eq = (save.weapon || 'staff') === wk;
+    let btn;
+    if (eq) btn = '<button class="buyBtn ghost" disabled>' + t('equipped') + '</button>';
+    else if (owned) btn = '<button class="buyBtn" data-act="equip-weapon" data-key="' + wk + '">' + t('equip') + '</button>';
+    else {
+      const can = (save.denarii || 0) >= w.cost;
+      btn = '<button class="buyBtn ' + (can ? 'gold' : 'ghost') + '" data-act="buy-weapon" data-key="' + wk + '"' + (can ? '' : ' disabled') + '>🪙 ' + w.cost + '</button>';
+    }
+    h += '<div class="shopItem"><span class="shopInfo"><b>' + w.ic + ' ' + L({ en: w.en, ko: w.ko }) + '</b><small>' + L({ en: w.descEn, ko: w.descKo }) + '</small></span>' + btn + '</div>';
+  });
+  h += '</div>';
   h += '<div class="demoBadge">' + t('demo') + ' · ' + t('demoNote') + '</div>';
   h += '<h3 class="sectTitle">' + t('mantleSection') + '</h3><div class="shopList">';
   Object.keys(MANTLES).forEach(function (k) {
@@ -6911,6 +6983,20 @@ function onSheetClick(e) {
   if (!el) return;
   const act = el.dataset.act, key = el.dataset.key;
   if (act === 'close') { closeModal(); sfx.ui(); return; }
+  if (act === 'buy-weapon') {
+    const w = WEAPONS[key]; if (!w) return;
+    if ((save.denarii || 0) < w.cost) { showToast(L({ en: 'Defeat enemies for more 🪙 Denarii!', ko: '적을 무찔러 🪙 데나리온을 더 모으세요!' }), '🪙'); return; }
+    save.denarii -= w.cost;
+    if (!Array.isArray(save.weapons)) save.weapons = ['staff'];
+    if (save.weapons.indexOf(key) === -1) save.weapons.push(key);
+    save.weapon = key;
+    saveProgress(); updateCurrency(true); sfx.buy(); renderModal();
+    showToast(L({ en: 'Equipped ' + w.en + '!', ko: w.ko + ' 장착 완료!' }), w.ic);
+    return;
+  }
+  if (act === 'equip-weapon') {
+    save.weapon = key; saveProgress(); sfx.ui(); renderModal(); return;
+  }
   if (act === 'buy-mantle') {
     if (save.owned.indexOf(key) === -1) { save.owned.push(key); save.equipped = key; saveMantle(); applyMantleToPlayer(); sfx.scroll(); renderModal(); }
     return;
@@ -6954,6 +7040,13 @@ function updateHudLive(dt) {
     sb.style.setProperty('--cd', q.toFixed(3));
     sb.classList.toggle('cooling', q > 0);
     sb.classList.toggle('ready', q <= 0);
+  }
+  if (strikeCD > 0) strikeCD = Math.max(0, strikeCD - dt);
+  const kb = $('#btnStrike');
+  if (kb) {
+    const w = WEAPONS[save.weapon] || WEAPONS.staff;
+    kb.style.setProperty('--cd', (strikeCD > 0 ? (strikeCD / w.cd) : 0).toFixed(3));
+    kb.classList.toggle('cooling', strikeCD > 0);
   }
   if (game.mode === 'ad' && game.ad) {
     game.ad.t += dt;
@@ -7066,6 +7159,10 @@ function initUI() {
       oc.classList.toggle('collapsed');
       updateObjectives();
     });
+  }
+  if ($('#btnStrike')) {
+    $('#btnStrike').addEventListener('pointerdown', function (e) { e.preventDefault(); tryStrike(); });
+    $('#btnStrike').addEventListener('click', function (e) { e.preventDefault(); });
   }
   $('#btnAction').addEventListener('pointerdown', function (e) { e.preventDefault(); tryAction(); });
   $('#btnAction').addEventListener('click', function (e) { e.preventDefault(); });
