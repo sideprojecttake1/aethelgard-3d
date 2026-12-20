@@ -5094,7 +5094,91 @@ function buildStage5(preview) {
   };
 }
 
-/* ===================== ENDLESS PILGRIMAGE ===================== */
+/* ===================== ENDLESS PILGRIMAGE (9 unseen realms + Wave 100 Satan + Heaven Banquet) ===================== */
+const ENDLESS_BIOMES = [
+  { en: 'Realm I · Whispering Cedar Grove', ko: '제1여정 · 백향목 숲', skyTop: 0x2d5e4e, skyBot: 0xffd29d, fog: 0xc2d8b4, low: 0x5c8a58, high: 0x8eb878, pillar: 0x6b4c35, glow: 0xffe49e, shape: 'cedar', storyEn: 'Tall cedars murmur ahead — a new path opens!', storyKo: '거대한 백향목 숲이 열립니다 — 챕터에 없던 새 여정입니다!' },
+  { en: 'Realm II · Crystal Sea',           ko: '제2여정 · 유리바다', skyTop: 0x1b4f8c, skyBot: 0xb8ecff, fog: 0x9ed8f5, low: 0x5da8d8, high: 0xa2dcff, pillar: 0x8ae2ff, glow: 0xffffff, shape: 'crystal', storyEn: 'You step onto the shimmering Crystal Sea!', storyKo: '투명하게 빛나는 유리바다 위에 들어섰습니다!' },
+  { en: 'Realm III · Mount of Olives',      ko: '제3여정 · 감람산 정상', skyTop: 0x42306e, skyBot: 0xffb38a, fog: 0xd0a8b8, low: 0x6e8554, high: 0x9aad74, pillar: 0xd9cbb8, glow: 0xffd27a, shape: 'olive', storyEn: 'A quiet twilight crowns the Mount of Olives.', storyKo: '감람산 정상의 고요한 황혼이 내려앉습니다.' },
+  { en: 'Realm IV · Red Desert Oasis',      ko: '제4여정 · 붉은 오아시스', skyTop: 0x8c382a, skyBot: 0xffc688, fog: 0xe6a87c, low: 0xc46d46, high: 0xe29a6c, pillar: 0xd67c4e, glow: 0x7ce8ff, shape: 'oasis', storyEn: 'Living water shimmers amid the crimson dunes!', storyKo: '붉은 사막 한가운데 생수의 오아시스가 빛납니다!' },
+  { en: 'Realm V · Starlit Observatory',    ko: '제5여정 · 별빛 전망대', skyTop: 0x10183a, skyBot: 0x4b5ca8, fog: 0x3b4888, low: 0x3a4270, high: 0x5c68a2, pillar: 0xe6c87a, glow: 0xb8d8ff, shape: 'astro', storyEn: 'Golden star-rings turn above the sky terrace!', storyKo: '밤하늘 아래 황금 별고리가 회전하는 전망대입니다!' },
+  { en: 'Realm VI · Sapphire Canyon',       ko: '제6여정 · 사파이어 협곡', skyTop: 0x173a6e, skyBot: 0x7fd2ff, fog: 0x6eb8e8, low: 0x355c8c, high: 0x5886ba, pillar: 0x3f88e0, glow: 0x9ee8ff, shape: 'crystal', storyEn: 'Azure canyon walls echo with ancient hymns.', storyKo: '푸른 사파이어 협곡에 고대의 찬양이 울려 퍼집니다.' },
+  { en: 'Realm VII · Garden of Grace',      ko: '제7여정 · 은혜의 동산', skyTop: 0x703e6e, skyBot: 0xffd2e2, fog: 0xf0c2d8, low: 0x78a86b, high: 0xb2d89a, pillar: 0xfff0f5, glow: 0xffb8d8, shape: 'olive', storyEn: 'Blossoms of grace line the ivory arches.', storyKo: '상아빛 아치 사이로 은혜의 꽃잎이 흩날립니다.' },
+  { en: 'Realm VIII · Obsidian Watchtower', ko: '제8여정 · 흑요석 파수대', skyTop: 0x1c1428, skyBot: 0x8a3848, fog: 0x5a2838, low: 0x2e2838, high: 0x4a3c52, pillar: 0x201c28, glow: 0xff8a5c, shape: 'astro', storyEn: 'Darkness gathers near — keep your lamp burning!', storyKo: '어둠의 경계에 섰습니다 — 등불을 밝히세요!' },
+  { en: 'Realm IX · Threshold of Eternity', ko: '제9여정 · 영원의 문턱', skyTop: 0x3c4d8a, skyBot: 0xfff0c8, fog: 0xf4e4c2, low: 0xd8cbb4, high: 0xfff8eb, pillar: 0xf7e4b4, glow: 0xffe896, shape: 'crystal', storyEn: 'One step more — the final showdown approaches!', storyKo: '마지막 관문 앞입니다 — 곧 최후의 결전이 열립니다!' },
+  { en: 'Wave 100 · Final Battlefield',     ko: '웨이브 100 · 최후의 결전장', skyTop: 0x180814, skyBot: 0x681828, fog: 0x3a101e, low: 0x28141c, high: 0x48222e, pillar: 0x1a0c14, glow: 0xff4455, shape: 'astro', storyEn: 'SATAN DESCENDS! Call on the Morning Star to save you!', storyKo: '사탄이 강림했습니다! 위기의 순간 새벽별의 구원자를 부르세요!' }
+];
+
+function buildEndlessRealmMap(idx) {
+  const b = ENDLESS_BIOMES[Math.min(idx, ENDLESS_BIOMES.length - 1)];
+  stageCtx = newCtx('endless', false);
+  stageCtx.heightAt = function (x, z) {
+    const d = Math.hypot(x, z);
+    return d > 16.5 ? Math.pow(d - 16.5, 1.2) * 0.45 : 0;
+  };
+  setSky(b.skyTop, b.skyBot, b.glow, b.fog, 36, 130);
+  hemi.color.setHex(0xfff0d8); hemi.groundColor.setHex(b.low); hemi.intensity = idx === 9 ? 1.55 : 2.1;
+  sun.color.setHex(b.glow); sun.intensity = idx === 9 ? 2.2 : 2.9; sun.position.set(-10, 26, -14); sun.target.position.set(0, 0, 0);
+  setSunDisc(b.glow, b.skyBot, 0, 24, -86, 36, idx === 9 ? 0.45 : 0.8);
+  addClouds(10, b.skyBot, 26, 48, 42, 92, 0.82);
+  buildTerrainMesh({ w: 78, d: 78, cx: 0, cz: 0, segW: 48, segD: 48, low: b.low, high: b.high, top: b.high });
+
+  const pMat = new T.MeshStandardMaterial({ color: b.pillar, roughness: 0.65, metalness: 0.12 });
+  const gMat = new T.MeshStandardMaterial({ color: b.glow, emissive: b.glow, emissiveIntensity: 0.55, roughness: 0.3 });
+  const ringCount = 10;
+  for (let i = 0; i < ringCount; i++) {
+    const a = (i / ringCount) * TAU;
+    const rx = Math.cos(a) * 14.5, rz = Math.sin(a) * 14.5;
+    if (b.shape === 'crystal') {
+      const m = new T.Mesh(new T.OctahedronGeometry(1.15, 0), gMat);
+      m.scale.set(0.85, 3.2 + (i % 3) * 0.7, 0.85); m.position.set(rx, 2.2, rz); scene.add(m); stageCtx.objs.push(m);
+    } else if (b.shape === 'cedar' || b.shape === 'olive') {
+      const tr = new T.Mesh(new T.CylinderGeometry(0.32, 0.48, 3.4, 8), pMat);
+      tr.position.set(rx, 1.7, rz); scene.add(tr); stageCtx.objs.push(tr);
+      const cr = new T.Mesh(new T.DodecahedronGeometry(1.65, 0), new T.MeshStandardMaterial({ color: b.high, roughness: 0.8 }));
+      cr.position.set(rx, 3.8, rz); scene.add(cr); stageCtx.objs.push(cr);
+    } else {
+      const col = new T.Mesh(new T.CylinderGeometry(0.42, 0.52, 4.4, 10), pMat);
+      col.position.set(rx, 2.2, rz); scene.add(col); stageCtx.objs.push(col);
+      const orb = new T.Mesh(new T.SphereGeometry(0.45, 12, 10), gMat);
+      orb.position.set(rx, 4.7, rz); scene.add(orb); stageCtx.objs.push(orb);
+    }
+  }
+  if (b.shape === 'oasis') {
+    const pool = new T.Mesh(new T.CircleGeometry(5.2, 28), new T.MeshStandardMaterial({ color: 0x62d8ff, emissive: 0x1a5a7a, emissiveIntensity: 0.35, roughness: 0.15 }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.04, -2); scene.add(pool); stageCtx.objs.push(pool);
+  }
+  stageCtx.spawn = { x: 0, z: 9, facing: Math.PI };
+  spawnRestSpring(-4.5, 11.5);
+  return b;
+}
+
+function buildHeavenBanquet() {
+  clearStage(); bossRef = null;
+  stageCtx = newCtx('endless', false);
+  setSky(0x6fa8ff, 0xfff4d6, 0xffffff, 0xfff0d4, 45, 150);
+  hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0xf8e4b8); hemi.intensity = 2.4;
+  sun.color.setHex(0xfff6d6); sun.intensity = 3.1; sun.position.set(0, 28, -16);
+  setSunDisc(0xffffff, 0xffe29a, 0, 26, -80, 44, 0.92);
+  addClouds(16, 0xffffff, 22, 46, 36, 90, 0.92);
+  buildTerrainMesh({ w: 72, d: 72, cx: 0, cz: 0, segW: 36, segD: 36, low: 0xe6f2c8, high: 0xfff8e2, top: 0xffffff });
+  const goldM = new T.MeshStandardMaterial({ color: 0xffd97a, emissive: 0xaa7820, emissiveIntensity: 0.35, roughness: 0.3 });
+  const tbl = new T.Mesh(new T.BoxGeometry(7.2, 0.75, 2.2), new T.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.4 }));
+  tbl.position.set(0, 0.4, -3.5); scene.add(tbl); stageCtx.objs.push(tbl);
+  const runner = new T.Mesh(new T.BoxGeometry(6.8, 0.06, 0.8), goldM);
+  runner.position.set(0, 0.8, -3.5); scene.add(runner); stageCtx.objs.push(runner);
+  [-2.8, -1.4, 0, 1.4, 2.8].forEach(function (cx, idx) {
+    const cMat = new T.MeshStandardMaterial({ color: [0x7eb8ff, 0xffb8d1, 0xffe28a, 0xa8e6cf, 0xd4b8ff][idx], roughness: 0.6 });
+    const bodyM = new T.Mesh(new T.CylinderGeometry(0.24, 0.32, 0.95, 10), cMat);
+    bodyM.position.set(cx, 0.65, -5.2); scene.add(bodyM); stageCtx.objs.push(bodyM);
+    const headM = new T.Mesh(new T.SphereGeometry(0.24, 12, 10), new T.MeshStandardMaterial({ color: 0xffe6d0, roughness: 0.5 }));
+    headM.position.set(cx, 1.32, -5.2); scene.add(headM); stageCtx.objs.push(headM);
+    const halo = new T.Mesh(new T.TorusGeometry(0.22, 0.03, 8, 20), goldM);
+    halo.rotation.x = Math.PI / 2; halo.position.set(cx, 1.66, -5.2); scene.add(halo); stageCtx.objs.push(halo);
+  });
+  resetPlayerForStage(0, 3.5, Math.PI);
+  snapCamera();
+}
+
 function buildEndless(preview) {
   stageCtx = newCtx('endless', preview);
   stageCtx.heightAt = function (x, z) {
@@ -5467,7 +5551,10 @@ function createBoss(x, z) {
       b.shieldMesh.visible = false; b.shieldWire.visible = false;
       b.groundRing.material.opacity = 0.35 * k;
       if (Math.random() < dt * 28) burst.emit(b.x + rand(-1.5, 1.5), 2.4 + rand(-1, 1.5), b.z + rand(-1.5, 1.5), 2, Math.random() < 0.5 ? 0xffe2a0 : 0xff9a5a, { speed: 2.6, life: 0.8, up: 1.2, spread: 0.2 });
-      if (b.deathT <= 0) { b.removed = true; if (stageCtx && stageCtx.group) stageCtx.group.remove(b.group); disposeObject(b.group); }
+      if (b.deathT <= 0) {
+        b.removed = true; if (stageCtx && stageCtx.group) stageCtx.group.remove(b.group); disposeObject(b.group);
+        if (b.isSatan && typeof showHeavenBanquet === 'function') showHeavenBanquet();
+      }
       return;
     }
     if (b.introT > 0) {
@@ -5688,31 +5775,52 @@ function restoreBeaconFX() {
   sfx.fanfare(); shake(0.4, 0.5);
 }
 
-/* ---------- endless waves (physical 3D map travel + boss every 10 waves) ---------- */
-const ENDLESS_REALMS = [
-  { build: 's4', en: 'Realm I · Storm Valley',     ko: '제1여정 · 폭풍 골짜기',   storyEn: 'The watch begins at the valley rim.', storyKo: '골짜기 들머리에서 긴 파수가 시작됩니다.' },
-  { build: 's2', en: 'Realm II · Sunlit Ridge',    ko: '제2여정 · 햇살의 능선',   storyEn: 'You arrive at Sunlit Ridge — a guardian awaits!', storyKo: '햇살의 능선에 도착했습니다 — 수호자가 앞을 막습니다!' },
-  { build: 's3', en: 'Realm III · Marble Sanctuary', ko: '제3여정 · 대리석 성소', storyEn: 'You enter the Marble Sanctuary — ancient light stirs!', storyKo: '대리석 성소에 들어섰습니다 — 고대의 빛이 깨어납니다!' },
-  { build: 's5', en: 'Realm IV · Festival Square', ko: '제4여정 · 축제 광장',     storyEn: 'Lanterns line Festival Square — stand firm!', storyKo: '등불이 빛나는 축제 광장에 도착했습니다!' },
-  { build: 's1', en: 'Realm V · Misty Marsh',      ko: '제5여정 · 안개 늪',       storyEn: 'Even through the Misty Marsh, the Dawn guides you!', storyKo: '깊은 안개 늪에서도 새벽빛이 길을 비춥니다!' }
-];
+/* ---------- endless waves (9 unseen 3D realms + Wave 100 Satan + Morning Star Savior) ---------- */
+function spawnMorningStarSavior() {
+  if (!scene || !stageCtx) return;
+  const g = new T.Group();
+  const goldM = new T.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xffc857, emissiveIntensity: 0.75, roughness: 0.25 });
+  const whiteM = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4d0, emissiveIntensity: 0.55, roughness: 0.2 });
+  const robe = new T.Mesh(new T.CylinderGeometry(0.28, 0.44, 1.35, 12), whiteM); robe.position.y = 0.85; g.add(robe);
+  const head = new T.Mesh(new T.SphereGeometry(0.26, 14, 12), whiteM); head.position.y = 1.72; g.add(head);
+  const halo = new T.Mesh(new T.TorusGeometry(0.32, 0.04, 8, 24), goldM); halo.rotation.x = Math.PI / 2; halo.position.y = 2.08; g.add(halo);
+  [-1, 1].forEach(function (sd) {
+    const wing = new T.Mesh(new T.BoxGeometry(0.95, 0.42, 0.08), goldM);
+    wing.position.set(0.62 * sd, 1.35, -0.18); wing.rotation.z = 0.35 * sd; g.add(wing);
+  });
+  g.position.set(player.x + 2.8, 0.4, player.z - 2.2);
+  scene.add(g); stageCtx.objs.push(g);
+}
+
+function triggerMorningStarSave() {
+  if (game.mode !== 'playing' || !stageCtx || !stageCtx.progress || stageCtx.progress.saviorUsed) return;
+  stageCtx.progress.saviorUsed = true;
+  player.hp = player.maxHp;
+  player.invuln = 5.5;
+  refreshHearts();
+  spawnRingFX(player.x, player.z, 6.5, 0xffe896, 0.9);
+  burst.emit(player.x, 1.8, player.z, 36, 0xffe896, { speed: 4.0, life: 1.0, up: 2.2, spread: 0.5 });
+  if (bossRef && !bossRef.dead && bossRef.hit) bossRef.hit(85, player.x, player.z);
+  const btn = document.getElementById('btnSavior');
+  if (btn) btn.remove();
+  showToast(L({ en: '✨ The Morning Star saves you! Full HP + Radiant Shield!', ko: '✨ 새벽별의 구원자가 임했습니다! 체력 100% + 빛의 보호막!' }), '✦');
+  sfx.portal();
+}
+
 function travelEndlessRealm(realmIdx, wave, kills) {
-  const realm = ENDLESS_REALMS[realmIdx % ENDLESS_REALMS.length];
+  const isWave100 = wave >= 100;
   const fade = document.getElementById('fade');
   if (fade) fade.classList.add('on');
   setTimeout(function () {
     try {
       clearStage(); bossRef = null;
-      if (realm.build === 's2') buildStage2(false);
-      else if (realm.build === 's3') buildStage3(false);
-      else if (realm.build === 's5') buildStage5(false);
-      else if (realm.build === 's1') buildStage1(false);
-      else buildStage4(false);
+      const biome = buildEndlessRealmMap(isWave100 ? 9 : Math.max(0, (realmIdx - 1) % 9));
       world.enemies.forEach(function (e) { e.removed = true; if (e.group && e.group.parent) e.group.parent.remove(e.group); });
       world.enemies = [];
-      stageCtx.progress = { wave: wave, kills: kills, timer: 2.2, realmIdx: realmIdx };
+      stageCtx.progress = { wave: wave, kills: kills, timer: isWave100 ? 999 : 2.2, realmIdx: realmIdx, saviorUsed: false };
       stageCtx.objectives = function () {
         const pr = stageCtx.progress;
+        if (pr.wave >= 100) return [{ text: L({ en: 'Defeat Satan · Call on the Morning Star if needed!', ko: '사탄을 물리치세요 · 위기 시 구원자 호출!' }), done: false, active: true }];
         return [{ text: t('endlessScore', { n: pr.kills, w: pr.wave, b: Math.max(save.bestEndless, pr.kills) }), done: false, active: true }];
       };
       stageCtx.waypoint = null;
@@ -5722,14 +5830,27 @@ function travelEndlessRealm(realmIdx, wave, kills) {
       snapCamera();
       const bx = stageCtx.spawn.x, bz = stageCtx.spawn.z - 9.5;
       if (typeof spawnBoss === 'function') {
-        spawnBoss(bx, bz, { hp: Math.round(28 + wave * 1.4), speed: 1.9 });
+        const boss = spawnBoss(bx, bz, { hp: isWave100 ? 260 : Math.round(32 + wave * 1.4), speed: isWave100 ? 2.15 : 1.9 });
+        if (isWave100 && boss) {
+          boss.isSatan = true;
+          spawnMorningStarSavior();
+          let sb = document.getElementById('btnSavior');
+          if (!sb) {
+            sb = document.createElement('button');
+            sb.id = 'btnSavior';
+            sb.style.cssText = 'position:fixed;bottom:148px;right:16px;z-index:25;padding:10px 14px;border-radius:999px;border:1.5px solid #ffe49e;background:linear-gradient(135deg,#fff3c4,#f0b840);color:#2a1808;font-weight:700;font-size:13px;box-shadow:0 4px 18px rgba(255,210,100,.55);';
+            sb.textContent = L({ en: '✨ Morning Star Save', ko: '✨ 구원자 호출 (Save)' });
+            sb.addEventListener('click', triggerMorningStarSave);
+            document.body.appendChild(sb);
+          }
+        }
       } else {
         spawnSentinel(bx, bz, { home: [bx, bz], patrolR: 3.0, hp: Math.round(18 + wave * 1.2), speed: 1.9, cool: 1.4 });
       }
       refreshBossBar();
       refreshObjectives();
-      if (typeof showLevelBanner === 'function') showLevelBanner(L({ en: realm.en, ko: realm.ko }));
-      showToast(L({ en: realm.storyEn, ko: realm.storyKo }), '✦');
+      if (typeof showLevelBanner === 'function') showLevelBanner(L({ en: biome.en, ko: biome.ko }));
+      showToast(L({ en: biome.storyEn, ko: biome.storyKo }), '✦');
       sfx.portal();
     } catch (e) {}
     if (fade) setTimeout(function () { fade.classList.remove('on'); }, 90);
@@ -5738,6 +5859,7 @@ function travelEndlessRealm(realmIdx, wave, kills) {
 function updateEndless(dt, time) {
   const p = stageCtx && stageCtx.progress;
   if (!p || game.mode !== 'playing' || !player.alive) return;
+  if (p.wave >= 100) return;
   p.timer -= dt;
   if (p.timer > 0) return;
   const alive = world.enemies.filter(function (e) { return !e.dead && !e.removed; }).length;
@@ -6545,6 +6667,28 @@ function showDefeat() {
   $('#btnRetry').textContent = t('retry');
   $('#btnCamp').textContent = t('toCamp2');
   $('#defeat').hidden = false;
+}
+
+function showHeavenBanquet() {
+  const sb = document.getElementById('btnSavior');
+  if (sb) sb.remove();
+  if (typeof buildHeavenBanquet === 'function') buildHeavenBanquet();
+  game.mode = 'victory';
+  $('#vicTitle').textContent = L({ en: 'Peaceful Banquet in Heaven · Wave 100 Cleared!', ko: '천국의 축하연회 · Wave 100 완전 정복!' });
+  $('#vicSub').textContent = L({
+    en: 'Satan is defeated! Evangelist, Goodwill, Watchful, Mercy, and Hopeful celebrate with you at the Golden Table. Would you like to start a new journey?',
+    ko: '사탄을 물리쳤습니다! 전도자, 선의, 파수꾼, 자비, 소망 등 모든 동역자들이 천국 잔칫상에 모여 함께 축하합니다. 여정을 다시 시작하시겠습니까?'
+  });
+  $('#vicLvLbl').textContent = t('statLevel');
+  $('#vicStarLbl').textContent = t('statLight');
+  $('#vicCodexLbl').textContent = t('statCodex');
+  $('#vicLv').textContent = save.level;
+  $('#vicStar').textContent = save.light;
+  $('#vicCodex').textContent = save.codex.length + ' / ' + CODEX.length;
+  $('#btnEndless').textContent = L({ en: 'Restart Journey?', ko: '다시 시작하기 (Restart)' });
+  $('#btnRelicsV').textContent = t('relicsTitle');
+  $('#btnCampV').textContent = t('toCamp');
+  $('#victory').hidden = false;
 }
 
 function showVictory() {
