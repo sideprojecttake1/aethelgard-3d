@@ -5688,14 +5688,53 @@ function restoreBeaconFX() {
   sfx.fanfare(); shake(0.4, 0.5);
 }
 
-/* ---------- endless waves (multi-realm pilgrimage + boss every 10 waves) ---------- */
+/* ---------- endless waves (physical 3D map travel + boss every 10 waves) ---------- */
 const ENDLESS_REALMS = [
-  { sky: 0x3b356e, fog: 0x4b4280, en: 'Realm I · Misty Watch',     ko: '제1여정 · 안개의 파수',     storyEn: 'The watch begins at the valley rim.', storyKo: '골짜기 들머리에서 긴 파수가 시작됩니다.' },
-  { sky: 0x2a4f78, fog: 0x4674a2, en: 'Realm II · Sunlit Ridge',   ko: '제2여정 · 햇살의 능선',     storyEn: 'A golden ridge opens — the light deepens ahead!', storyKo: '황금 능선이 열리고 더 깊은 새벽빛이 비춥니다!' },
-  { sky: 0x4b356e, fog: 0x705498, en: 'Realm III · Marble Gate',   ko: '제3여정 · 대리석 성문',     storyEn: 'Ancient marble pillars rise from the mist.', storyKo: '안개 너머 고대 대리석 기둥이 솟아오릅니다.' },
-  { sky: 0x1e2c52, fog: 0x324578, en: 'Realm IV · Storm Horizon',  ko: '제4여정 · 폭풍의 지평선',   storyEn: 'Thunder gathers — stand firm in faith!', storyKo: '천둥이 몰려옵니다 — 믿음으로 굳건히 서세요!' },
-  { sky: 0x5c3c28, fog: 0x8a643d, en: 'Realm V · Golden Dawn',     ko: '제5여정 · 황금 새벽',       storyEn: 'The Golden Gate gleams across the river of light!', storyKo: '빛의 강 건너 황금문이 눈부시게 빛납니다!' }
+  { build: 's4', en: 'Realm I · Storm Valley',     ko: '제1여정 · 폭풍 골짜기',   storyEn: 'The watch begins at the valley rim.', storyKo: '골짜기 들머리에서 긴 파수가 시작됩니다.' },
+  { build: 's2', en: 'Realm II · Sunlit Ridge',    ko: '제2여정 · 햇살의 능선',   storyEn: 'You arrive at Sunlit Ridge — a guardian awaits!', storyKo: '햇살의 능선에 도착했습니다 — 수호자가 앞을 막습니다!' },
+  { build: 's3', en: 'Realm III · Marble Sanctuary', ko: '제3여정 · 대리석 성소', storyEn: 'You enter the Marble Sanctuary — ancient light stirs!', storyKo: '대리석 성소에 들어섰습니다 — 고대의 빛이 깨어납니다!' },
+  { build: 's5', en: 'Realm IV · Festival Square', ko: '제4여정 · 축제 광장',     storyEn: 'Lanterns line Festival Square — stand firm!', storyKo: '등불이 빛나는 축제 광장에 도착했습니다!' },
+  { build: 's1', en: 'Realm V · Misty Marsh',      ko: '제5여정 · 안개 늪',       storyEn: 'Even through the Misty Marsh, the Dawn guides you!', storyKo: '깊은 안개 늪에서도 새벽빛이 길을 비춥니다!' }
 ];
+function travelEndlessRealm(realmIdx, wave, kills) {
+  const realm = ENDLESS_REALMS[realmIdx % ENDLESS_REALMS.length];
+  const fade = document.getElementById('fade');
+  if (fade) fade.classList.add('on');
+  setTimeout(function () {
+    try {
+      clearStage(); bossRef = null;
+      if (realm.build === 's2') buildStage2(false);
+      else if (realm.build === 's3') buildStage3(false);
+      else if (realm.build === 's5') buildStage5(false);
+      else if (realm.build === 's1') buildStage1(false);
+      else buildStage4(false);
+      world.enemies.forEach(function (e) { e.removed = true; if (e.group && e.group.parent) e.group.parent.remove(e.group); });
+      world.enemies = [];
+      stageCtx.progress = { wave: wave, kills: kills, timer: 2.2, realmIdx: realmIdx };
+      stageCtx.objectives = function () {
+        const pr = stageCtx.progress;
+        return [{ text: t('endlessScore', { n: pr.kills, w: pr.wave, b: Math.max(save.bestEndless, pr.kills) }), done: false, active: true }];
+      };
+      stageCtx.waypoint = null;
+      resetPlayerForStage(stageCtx.spawn.x, stageCtx.spawn.z, stageCtx.spawn.facing);
+      player.hp = Math.min(player.maxHp, player.hp + 2);
+      refreshHearts();
+      snapCamera();
+      const bx = stageCtx.spawn.x, bz = stageCtx.spawn.z - 9.5;
+      if (typeof spawnBoss === 'function') {
+        spawnBoss(bx, bz, { hp: Math.round(28 + wave * 1.4), speed: 1.9 });
+      } else {
+        spawnSentinel(bx, bz, { home: [bx, bz], patrolR: 3.0, hp: Math.round(18 + wave * 1.2), speed: 1.9, cool: 1.4 });
+      }
+      refreshBossBar();
+      refreshObjectives();
+      if (typeof showLevelBanner === 'function') showLevelBanner(L({ en: realm.en, ko: realm.ko }));
+      showToast(L({ en: realm.storyEn, ko: realm.storyKo }), '✦');
+      sfx.portal();
+    } catch (e) {}
+    if (fade) setTimeout(function () { fade.classList.remove('on'); }, 90);
+  }, 320);
+}
 function updateEndless(dt, time) {
   const p = stageCtx && stageCtx.progress;
   if (!p || game.mode !== 'playing' || !player.alive) return;
@@ -5707,23 +5746,11 @@ function updateEndless(dt, time) {
   p.wave++;
   const wave = p.wave;
   p.timer = Math.max(2.6, 5.2 - wave * 0.14);
-  if (player.hp < player.maxHp) { player.hp = Math.min(player.maxHp, player.hp + (wave % 10 === 0 ? 2 : 1)); refreshHearts(); }
   if (wave % 10 === 0) {
-    const rIdx = Math.floor(wave / 10) % ENDLESS_REALMS.length;
-    const realm = ENDLESS_REALMS[rIdx];
-    try {
-      if (scene && scene.background && scene.background.setHex) scene.background.setHex(realm.sky);
-      if (scene && scene.fog && scene.fog.color) scene.fog.color.setHex(realm.fog);
-    } catch (e) {}
-    if (typeof showLevelBanner === 'function') showLevelBanner(L({ en: realm.en, ko: realm.ko }));
-    showToast(L({ en: realm.storyEn, ko: realm.storyKo }), '✦');
-    if (typeof spawnBoss === 'function') {
-      spawnBoss(0, -10.5, { hp: Math.round(28 + wave * 1.4), speed: 1.9 });
-    } else {
-      spawnSentinel(0, -10.5, { home: [0, -10.5], patrolR: 3.0, hp: Math.round(18 + wave * 1.2), speed: 1.9, cool: 1.4 });
-    }
-    refreshBossBar();
+    travelEndlessRealm(Math.floor(wave / 10), wave, p.kills || 0);
+    return;
   }
+  if (player.hp < player.maxHp) { player.hp = Math.min(player.maxHp, player.hp + 1); refreshHearts(); }
   const nSen = wave >= 2 ? Math.min(3, Math.floor(wave / 2), Math.floor(budget / 2)) : 0;
   const nDoub = Math.min(budget - nSen, Math.min(6, 2 + Math.floor(wave * 0.8)));
   const hpMul = 1 + (wave - 1) * 0.14;
