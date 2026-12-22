@@ -669,6 +669,7 @@ const game = {
   dialogue: null,
   ad: null,
   reviveUsed: false,
+  heavenBanquet: false,
   hitsTaken: 0,
   parries: 0,
   hitstop: 0,
@@ -707,7 +708,8 @@ const D = {
     watchAd: 'Watch optional ad · +40 ✦', watchAdSub: 'Rewarded video — always optional. Never required to progress.',
     adClaimed: '+40 ✦ received!', coinsNow: 'You now have ✦ {n}',
     relicsTitle: 'Growth in Grace', relicsSub: 'Spend ✦ Light gathered on the road to deepen your graces.',
-    lvWord: 'Lv', upgrade: 'Deepen · ✦ {n}',
+    lvWord: 'Lv', upgrade: 'Deepen · ✦ {n}', strikeLabel: 'Strike', chapterShort: 'CH.',
+    aShop: 'Provisioner', aMenu: 'Menu', aStrike: 'Biblical Weapon Strike', aShield: 'Shield of Faith', aDash: 'Steadfast Dash', aInteract: 'Interact',
     lanternName: 'Beacon Lantern', lanternDesc: 'Shield burst radius +{v} m',
     mantleName: 'Wayfarer’s Mantle', mantleDesc: '+{a}% walking speed · −{b}% dash cooldown',
     shieldName: 'Shield of Dawn', shieldDesc: 'Shield burst power +{v}%',
@@ -715,7 +717,7 @@ const D = {
     codexLocked: 'Undiscovered', codexUnlocked: 'Journal entry added',
     guideTitle: 'How to Walk', guideSub: 'Move with the joystick, look around by dragging, and carry the light.',
     gMove: 'Move — push the joystick at the bottom-left (or use WASD / arrow keys) relative to where the camera faces. You can also tap the ground to walk there.',
-    gCamera: 'Look around — drag anywhere on the view to turn the camera a full 360° and tilt it up or down. Tap the camera button (or press C) to change views: Follow, Wide Horizon, Top-Down, Over-Shoulder.',
+    gCamera: 'Look around — drag anywhere on the view to turn the camera a full 360° and tilt it up or down. Tap the camera button (or press C) to change views: Wide Horizon, Follow, Top-Down.',
     gAction: 'Steadfast Dash — the gold button / Space. Rush forward with a trail of light and a moment of protection.',
     gShield: 'Shield of Dawn — the shield button / F. Raise it just before a blow lands for a Perfect Parry: a radiant burst scatters foes and shatters armor.',
     gInteract: 'Interact — talk, read, rest, enter gates / E key.',
@@ -790,7 +792,8 @@ const D = {
     watchAd: '선택 광고 보기 · +40 ✦', watchAdSub: '보상형 영상 — 언제나 선택 사항입니다. 진행에 필요하지 않습니다.',
     adClaimed: '+40 ✦ 획득!', coinsNow: '보유 빛 ✦ {n}',
     relicsTitle: '은혜의 성장', relicsSub: '길에서 모은 ✦ 빛으로 은혜를 깊게 하세요.',
-    lvWord: 'Lv', upgrade: '깊게 하기 · ✦ {n}',
+    lvWord: '레벨', upgrade: '깊게 하기 · ✦ {n}', strikeLabel: '공격', chapterShort: '챕터',
+    aShop: '여행 상점', aMenu: '메뉴', aStrike: '성경 무기 공격', aShield: '새벽의 방패', aDash: '굳건한 돌진', aInteract: '상호작용',
     lanternName: '등대 등불', lanternDesc: '방패 파동 반경 +{v} m',
     mantleName: '길 나그네의 망토', mantleDesc: '이동 속도 +{a}% · 돌진 대기 −{b}%',
     shieldName: '새벽의 방패', shieldDesc: '방패 파동 위력 +{v}%',
@@ -798,7 +801,7 @@ const D = {
     codexLocked: '미발견', codexUnlocked: '일지 항목 해금',
     guideTitle: '걷는 법', guideSub: '조이스틱으로 걷고, 드래그로 둘러보고, 빛을 지니세요.',
     gMove: '이동 — 왼쪽 아래 조이스틱을 밀거나 WASD / 방향키(카메라가 바라보는 방향 기준)로 걸어가세요. 땅을 탭해 걸어갈 수도 있습니다.',
-    gCamera: '시점 — 화면 아무 곳이나 드래그해 카메라를 360° 회전하고 위아래로 기울이세요. 카메라 버튼(또는 C 키)으로 추적 · 광활한 지평선 · 탑다운 · 숄더 시점을 바꿉니다.',
+    gCamera: '시점 — 화면 아무 곳이나 드래그해 카메라를 360° 회전하고 위아래로 기울이세요. 카메라 버튼(또는 C 키)으로 광활한 지평선 · 추적 · 탑다운 시점을 바꿉니다.',
     gAction: '굳건한 돌진 — 금빛 버튼 / Space. 빛의 궤적을 남기며 달려 잠시 보호받습니다.',
     gShield: '새벽의 방패 — 방패 버튼 / F. 공격이 닿기 직전에 올리면 완벽한 패리! 빛의 파동이 적을 흩고 갑옷을 부숩니다.',
     gInteract: '상호작용 — 대화, 읽기, 쉬기, 문 입장 / E 키.',
@@ -5839,7 +5842,7 @@ function travelEndlessRealm(realmIdx, wave, kills) {
             sb = document.createElement('button');
             sb.id = 'btnSavior';
             sb.style.cssText = 'position:fixed;bottom:148px;right:16px;z-index:25;padding:10px 14px;border-radius:999px;border:1.5px solid #ffe49e;background:linear-gradient(135deg,#fff3c4,#f0b840);color:#2a1808;font-weight:700;font-size:13px;box-shadow:0 4px 18px rgba(255,210,100,.55);';
-            sb.textContent = L({ en: '✨ Morning Star Save', ko: '✨ 구원자 호출 (Save)' });
+            sb.textContent = L({ en: '✨ Morning Star Save', ko: '✨ 새벽별 구원자 호출' });
             sb.addEventListener('click', triggerMorningStarSave);
             document.body.appendChild(sb);
           }
@@ -6558,6 +6561,7 @@ function startStage(n) {
   $('#dialogue').hidden = true; game.dialogue = null;
   clearStage(); bossRef = null;
   game.endless = (n === 8);
+  game.heavenBanquet = false;
   game.stage = n;
   game.introT = 0; game.stageTime = 0; game.hitsTaken = 0; game.parries = 0; game.reviveUsed = false; game.ad = null; game.hitstop = 0;
   if (game.endless) buildEndless(false);
@@ -6673,8 +6677,8 @@ function showHeavenBanquet() {
   const sb = document.getElementById('btnSavior');
   if (sb) sb.remove();
   if (typeof buildHeavenBanquet === 'function') buildHeavenBanquet();
-  game.mode = 'victory';
-  $('#vicTitle').textContent = L({ en: 'Peaceful Banquet in Heaven · Wave 100 Cleared!', ko: '천국의 축하연회 · Wave 100 완전 정복!' });
+  game.mode = 'victory'; game.heavenBanquet = true;
+  $('#vicTitle').textContent = L({ en: 'Peaceful Banquet in Heaven · Wave 100 Cleared!', ko: '천국의 축하연회 · 웨이브 100 완전 정복!' });
   $('#vicSub').textContent = L({
     en: 'Satan is defeated! Evangelist, Goodwill, Watchful, Mercy, and Hopeful celebrate with you at the Golden Table. Would you like to start a new journey?',
     ko: '사탄을 물리쳤습니다! 전도자, 선의, 파수꾼, 자비, 소망 등 모든 동역자들이 천국 잔칫상에 모여 함께 축하합니다. 여정을 다시 시작하시겠습니까?'
@@ -6685,13 +6689,14 @@ function showHeavenBanquet() {
   $('#vicLv').textContent = save.level;
   $('#vicStar').textContent = save.light;
   $('#vicCodex').textContent = save.codex.length + ' / ' + CODEX.length;
-  $('#btnEndless').textContent = L({ en: 'Restart Journey?', ko: '다시 시작하기 (Restart)' });
+  $('#btnEndless').textContent = L({ en: 'Restart Journey?', ko: '여정 다시 시작하기' });
   $('#btnRelicsV').textContent = t('relicsTitle');
   $('#btnCampV').textContent = t('toCamp');
   $('#victory').hidden = false;
 }
 
 function showVictory() {
+  game.heavenBanquet = false;
   $('#vicTitle').textContent = t('victoryTitle');
   $('#vicSub').textContent = t('victorySub');
   $('#vicLvLbl').textContent = t('statLevel');
@@ -6712,14 +6717,18 @@ function playRewardedAd(kind, onDone) {
   game.ad = { kind: kind, onDone: onDone, t: 0, dur: 3.0, ready: false };
   game.adFrom = game.mode;
   game.mode = 'ad';
-  $('#adTitle').textContent = t('adTitle');
-  $('#adSub').textContent = t('adSub');
-  $('#adClaim').textContent = kind === 'revive' ? t('adReviveClaim') : t('adClaim');
+  refreshAdTexts();
   $('#adClaim').disabled = true;
-  $('#adClose').textContent = t('adClose');
   $('#adBarFill').style.width = '0%';
   $('#adWait').textContent = t('adWait', { s: 3 });
   $('#adOverlay').hidden = false;
+}
+function refreshAdTexts() {
+  if (!game.ad) return;
+  $('#adTitle').textContent = t('adTitle');
+  $('#adSub').textContent = t('adSub');
+  $('#adClaim').textContent = game.ad.kind === 'revive' ? t('adReviveClaim') : t('adClaim');
+  $('#adClose').textContent = t('adClose');
 }
 function closeAd(reward) {
   if (!game.ad) return;
@@ -6776,10 +6785,18 @@ function toggleLang() {
   else { refreshObjectives(); refreshBossBar(); refreshCamLabel(); }
   if (game.modal) renderModal();
   if (game.dialogue) refreshDialogueTexts();
-  if (!$('#introCard').hidden) { $('#introStage').textContent = t('stageWord'); $('#introHint').textContent = t('introHint'); }
+  if (!$('#introCard').hidden) {
+    const ist = STAGES[game.stage] || STAGES[1];
+    $('#introStage').textContent = t('stageWord');
+    $('#introName').textContent = L(ist.name);
+    $('#introSub').textContent = L(ist.sub);
+    $('#introHint').textContent = t('introHint');
+  }
+  const th = $('#touchHint'); if (th && !th.classList.contains('gone')) th.textContent = t('touchHint');
   const dc = $('#dlgContinue'); if (dc) dc.textContent = t('continue');
+  if (game.ad) refreshAdTexts();
   if (game.mode === 'defeat') showDefeat();
-  if (game.mode === 'victory') showVictory();
+  if (game.mode === 'victory') { if (game.heavenBanquet) showHeavenBanquet(); else showVictory(); }
 }
 
 function refreshCamLabel() {
@@ -6795,11 +6812,14 @@ function refreshHUD() {
   updateSoundBtn();
   $('#actionBtnLbl').textContent = t('actLabel');
   $('#blockBtnLbl').textContent = t('blockLabel');
+  $('#strikeBtnLbl').textContent = t('strikeLabel');
   $('#interactBtnLbl').textContent = t('talkLabel');
   $('#bossNameText').textContent = t('bossName');
   $('#bossShieldLbl').textContent = t('shieldLabel');
   $('#bossHpLbl').textContent = t('hpLabel');
   $('#dlgContinue').textContent = t('continue');
+  const al = [['#btnShopHud', 'aShop'], ['#btnMenuHud', 'aMenu'], ['#btnStrike', 'aStrike'], ['#btnShield', 'aShield'], ['#btnAction', 'aDash'], ['#btnInteract', 'aInteract'], ['#joyZone', 'joyLabel']];
+  for (let i = 0; i < al.length; i++) { const el = $(al[i][0]); if (el) el.setAttribute('aria-label', t(al[i][1])); }
   refreshCamLabel();
 }
 
@@ -6984,7 +7004,7 @@ function renderMenu() {
     const stateText = done ? t('cleared') : (unlocked ? (i === nextStage ? t('nextUp') : '') : t('locked'));
     const art = CHAPTER_ART[i] || CHAPTER_ART[((i - 1) % 5) + 1];
     cards += '<button class="stageCard ' + stateCls + '" data-stage="' + i + '" style="--ch:' + art.css + '"' + (unlocked ? '' : ' disabled') + '>' +
-      '<span class="scTop"><span class="scDot"></span><span class="scNum">CH. ' + st.roman + '</span><span class="scState">' + stateText + '</span></span>' +
+      '<span class="scTop"><span class="scDot"></span><span class="scNum">' + t('chapterShort') + ' ' + st.roman + '</span><span class="scState">' + stateText + '</span></span>' +
       '<span class="scName">' + L(st.name) + '</span>' +
       '<span class="scSub">' + L(st.sub) + '</span></button>';
   }
